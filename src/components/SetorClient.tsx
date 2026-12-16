@@ -279,10 +279,10 @@ export function SetorClient({ initialAuthenticated }: SetorClientProps) {
         </button>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-12 lg:gap-7">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:mt-8 lg:grid-cols-12 lg:gap-7">
         {/* Form Penyetoran */}
-        <div className="lg:col-span-6">
-          <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-soft sm:p-7">
+        <div className="min-w-0 lg:col-span-6">
+          <div className="min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
             <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
               1. Pilih Preset atau Input Nominal
             </h2>
@@ -421,8 +421,8 @@ export function SetorClient({ initialAuthenticated }: SetorClientProps) {
         </div>
 
         {/* Display QRIS */}
-        <div ref={qrisCardRef} className="scroll-mt-20 lg:col-span-6">
-          <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-soft sm:p-7">
+        <div ref={qrisCardRef} className="min-w-0 scroll-mt-20 lg:col-span-6">
+          <div className="min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
             <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
               2. Scan QRIS &amp; Verifikasi
             </h2>

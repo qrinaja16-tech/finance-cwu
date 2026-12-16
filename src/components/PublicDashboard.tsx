@@ -206,7 +206,7 @@ export function PublicDashboard({
         <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
           <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-10">
             {/* Hero Left */}
-            <div className="lg:col-span-7">
+            <div className="min-w-0 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1 text-[11px] font-semibold tracking-wide text-amber-300 sm:text-xs">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 <span>CWU UNUJA · Transparansi Sisa Kas 2025–2026</span>
@@ -246,7 +246,7 @@ export function PublicDashboard({
             </div>
 
             {/* Hero Right: Executive Status Snapshot */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <div className="rounded-3xl border border-white/15 bg-white/[0.07] p-5 shadow-soft sm:p-6">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
@@ -306,9 +306,9 @@ export function PublicDashboard({
           </div>
         )}
 
-        <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
           {/* Card 1: Dana Kas Tersedia */}
-          <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-soft sm:p-7">
+          <div className="min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 sm:text-xs">
@@ -356,7 +356,7 @@ export function PublicDashboard({
           </div>
 
           {/* Card 2: Kekurangan / Selisih Kas */}
-          <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-soft sm:p-7">
+          <div className="min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700 sm:text-xs">
@@ -413,12 +413,12 @@ export function PublicDashboard({
 
       {/* Strip Pilar Transparansi 3 Langkah */}
       <section className="mx-auto mt-6 max-w-6xl px-4 sm:mt-8 sm:px-6">
-        <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-          <div className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
               <QrCode className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="font-display text-xs font-bold text-emerald-950 sm:text-sm">
                 01 · Setoran QRIS Resmi
               </p>
@@ -428,11 +428,11 @@ export function PublicDashboard({
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <ShieldCheck className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="font-display text-xs font-bold text-emerald-950 sm:text-sm">
                 02 · Saldo Teraudit Real-Time
               </p>
@@ -442,11 +442,11 @@ export function PublicDashboard({
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
               <Users className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="font-display text-xs font-bold text-emerald-950 sm:text-sm">
                 03 · Aspirasi Partisipatif
               </p>
@@ -460,15 +460,15 @@ export function PublicDashboard({
 
       {/* Form Aspirasi & Daftar Aspirasi */}
       <section id="aspirasi" className="mx-auto mt-7 max-w-6xl scroll-mt-20 px-4 sm:mt-9 sm:px-6">
-        <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Kolom Kiri: Form Aspirasi */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-soft sm:p-7">
+          <div className="w-full min-w-0 lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
+            <div className="w-full min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-amber-300">
                   <MessageSquarePlus className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
                     Form Aspirasi Penggunaan Kas
                   </h2>
@@ -480,20 +480,20 @@ export function PublicDashboard({
               <div className="mt-4 rounded-2xl border border-amber-300/70 bg-amber-50/90 p-3.5 text-xs leading-relaxed text-amber-950 sm:mt-5">
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <p className="font-medium">{ASPIRATION_DISCLAIMER}</p>
+                  <p className="min-w-0 flex-1 break-words font-medium">{ASPIRATION_DISCLAIMER}</p>
                 </div>
               </div>
 
               <form onSubmit={handleSubmitSuggestion} className="mt-4 space-y-4 sm:mt-5">
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                <div className="min-w-0">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label
                       htmlFor="member_name"
                       className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
                     >
                       Nama Lengkap <span className="text-rose-500">*</span>
                     </label>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
                       {memberName.length}/{INPUT_LIMITS.MEMBER_NAME}
                     </span>
                   </div>
@@ -505,11 +505,11 @@ export function PublicDashboard({
                     value={memberName}
                     onChange={(e) => setMemberName(e.target.value)}
                     placeholder="Contoh: Ahmad Fauzi"
-                    className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
+                    className="min-h-[46px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="division"
                     className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600"
@@ -520,7 +520,7 @@ export function PublicDashboard({
                     id="division"
                     value={selectedDivision}
                     onChange={(e) => setSelectedDivision(e.target.value)}
-                    className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
+                    className="min-h-[46px] w-full min-w-0 max-w-full truncate rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
                   >
                     {CWU_DIVISIONS.map((div) => (
                       <option key={div} value={div}>
@@ -531,15 +531,15 @@ export function PublicDashboard({
                 </div>
 
                 {selectedDivision === 'Lainnya' && (
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
+                  <div className="min-w-0">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
                       <label
                         htmlFor="custom_division"
                         className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
                       >
                         Nama Divisi / Bagian <span className="text-rose-500">*</span>
                       </label>
-                      <span className="text-[11px] text-slate-400 tabular-nums">
+                      <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
                         {customDivision.length}/{INPUT_LIMITS.DIVISION}
                       </span>
                     </div>
@@ -551,20 +551,20 @@ export function PublicDashboard({
                       value={customDivision}
                       onChange={(e) => setCustomDivision(e.target.value)}
                       placeholder="Tuliskan divisi Anda di CWU..."
-                      className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
+                      className="min-h-[46px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
                     />
                   </div>
                 )}
 
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                <div className="min-w-0">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label
                       htmlFor="suggestion_text"
                       className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
                     >
                       Saran Penggunaan Kas <span className="text-rose-500">*</span>
                     </label>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
                       {suggestionText.length}/{INPUT_LIMITS.SUGGESTION_TEXT}
                     </span>
                   </div>
@@ -576,7 +576,7 @@ export function PublicDashboard({
                     value={suggestionText}
                     onChange={(e) => setSuggestionText(e.target.value)}
                     placeholder="Contoh: Dialokasikan untuk modal inkubasi produk anggota baru atau acara mentoring bisnis..."
-                    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
+                    className="w-full min-w-0 max-w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
                   />
                 </div>
 
@@ -614,14 +614,14 @@ export function PublicDashboard({
           </div>
 
           {/* Kolom Kanan: Daftar Aspirasi Masuk */}
-          <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-soft sm:p-7">
+          <div className="w-full min-w-0 lg:col-span-7">
+            <div className="w-full min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                     <Users className="h-5 w-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
                       Daftar Aspirasi Anggota
                     </h2>
@@ -632,15 +632,15 @@ export function PublicDashboard({
                 </div>
               </div>
 
-              {/* Filter divisi horizontal scroll di mobile */}
+              {/* Filter divisi rapi wrap di semua ukuran layar tanpa terpotong */}
               {suggestions.length > 0 && (
-                <div className="no-scrollbar mt-4 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 pr-4 sm:flex-wrap sm:overflow-visible sm:pr-0">
+                <div className="mt-4 flex flex-wrap gap-1.5">
                   {availableDivisions.map((div) => (
                     <button
                       key={div}
                       type="button"
                       onClick={() => setFilterDivision(div)}
-                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`max-w-full rounded-full px-3 py-1.5 text-left text-xs font-semibold leading-tight transition-colors ${
                         filterDivision === div
                           ? 'bg-emerald-900 text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
@@ -652,7 +652,7 @@ export function PublicDashboard({
                 </div>
               )}
 
-              <div className="thin-scrollbar mt-4 max-h-[420px] space-y-3 overflow-y-auto overscroll-contain pr-1.5 sm:mt-5 sm:max-h-[540px]">
+              <div className="thin-scrollbar mt-4 max-h-[420px] space-y-3 overflow-y-auto overscroll-contain pr-1 sm:mt-5 sm:max-h-[540px]">
                 {filteredSuggestions.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-10 text-center">
                     <p className="text-sm font-semibold text-slate-700">
@@ -666,37 +666,37 @@ export function PublicDashboard({
                   filteredSuggestions.map((item) => (
                     <article
                       key={item.id}
-                      className={`cv-auto rounded-2xl border p-4 transition-colors ${
+                      className={`cv-auto min-w-0 rounded-2xl border p-3.5 transition-colors sm:p-4 ${
                         item.is_approved
                           ? 'border-emerald-300 bg-emerald-50/40'
                           : 'border-slate-200/80 bg-slate-50/60 hover:bg-white'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-900/10 font-display text-xs font-extrabold text-emerald-900">
+                      <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-900/10 font-display text-[11px] font-extrabold text-emerald-900 sm:h-9 sm:w-9 sm:text-xs">
                           {getInitials(item.member_name)}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-display text-sm font-bold text-emerald-950">
-                                {item.member_name}
-                              </span>
-                              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                                {item.division}
-                              </span>
-                              {item.is_approved && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  Disetujui Pengurus
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-400">
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                            <span className="break-words font-display text-sm font-bold text-emerald-950">
+                              {item.member_name}
+                            </span>
+                            <span className="shrink-0 text-[11px] text-slate-400">
                               {formatDateTimeWIB(item.created_at)}
                             </span>
                           </div>
-                          <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="max-w-full break-words rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                              {item.division}
+                            </span>
+                            {item.is_approved && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Disetujui Pengurus
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2 break-words text-sm leading-relaxed text-slate-700">
                             {item.suggestion_text}
                           </p>
                         </div>

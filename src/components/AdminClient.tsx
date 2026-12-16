@@ -554,7 +554,7 @@ export function AdminClient({
 
       {/* KPI Row */}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+        <div className="min-w-0 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
             <span>Terkumpul</span>
             <Coins className="h-4 w-4 text-emerald-700" />
@@ -564,7 +564,7 @@ export function AdminClient({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+        <div className="min-w-0 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
             <span>Kekurangan Kas</span>
             <TrendingDown className="h-4 w-4 text-amber-600" />
@@ -574,7 +574,7 @@ export function AdminClient({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+        <div className="min-w-0 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
             <span>Order Pending</span>
             <Clock className="h-4 w-4 text-amber-500" />
@@ -584,7 +584,7 @@ export function AdminClient({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+        <div className="min-w-0 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
             <span>Aspirasi Dipilih</span>
             <FileCheck2 className="h-4 w-4 text-emerald-700" />
@@ -699,7 +699,7 @@ export function AdminClient({
 
       {/* Tab Content: Transactions */}
       {activeTab === 'transactions' && (
-        <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
+        <div className="mt-4 min-w-0 max-w-full rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
               Log Detail Transaksi Bendahara
@@ -875,17 +875,17 @@ export function AdminClient({
 
       {/* Tab Content: Suggestions */}
       {activeTab === 'suggestions' && (
-        <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
+        <div className="mt-4 min-w-0 max-w-full rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
               Tabel Aspirasi Anggota Berdasarkan Divisi
             </h2>
-            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap">
               <select
                 value={divisionFilter}
                 onChange={(e) => setDivisionFilter(e.target.value)}
                 aria-label="Filter Divisi"
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:text-xs"
+                className="min-h-[42px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:w-auto sm:text-xs"
               >
                 {divisionOptions.map((div) => (
                   <option key={div} value={div}>
@@ -902,7 +902,7 @@ export function AdminClient({
                   )
                 }
                 aria-label="Filter Status Aspirasi"
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:text-xs"
+                className="min-h-[42px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:w-auto sm:text-xs"
               >
                 <option value="ALL">Status: Semua</option>
                 <option value="VISIBLE">Tampil di Publik</option>
@@ -932,7 +932,7 @@ export function AdminClient({
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display text-sm font-bold text-slate-900">
+                    <span className="break-words font-display text-sm font-bold text-slate-900">
                       {item.member_name}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -955,11 +955,11 @@ export function AdminClient({
                     </div>
                   </div>
 
-                  <span className="mt-1.5 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  <span className="mt-1.5 inline-block max-w-full break-words rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                     {item.division}
                   </span>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-700">
+                  <p className="mt-2.5 break-words text-sm leading-relaxed text-slate-700">
                     {item.suggestion_text}
                   </p>
 
@@ -1172,7 +1172,7 @@ export function AdminClient({
 
       {/* Tab Content: Visitors & IP Logs */}
       {activeTab === 'visitors' && (
-        <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
+        <div className="mt-4 min-w-0 max-w-full rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">

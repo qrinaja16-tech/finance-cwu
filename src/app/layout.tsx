@@ -41,7 +41,7 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900">
         <VisitTracker />
         <Navbar />
-        <main className="flex-1 pb-20 md:pb-0">{children}</main>
+        <main className="w-full min-w-0 flex-1 overflow-x-clip pb-20 md:pb-0">{children}</main>
         <div className="pb-16 md:pb-0">
           <Footer />
         </div>
