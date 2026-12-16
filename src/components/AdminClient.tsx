@@ -2,16 +2,22 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   Clock,
   Coins,
+  Copy,
   Database,
   FileCheck2,
+  Globe,
   Loader2,
   LogOut,
+  MapPin,
   MessageSquare,
+  MonitorSmartphone,
   RefreshCw,
   Save,
+  Search,
   ShieldCheck,
   TrendingDown,
   XCircle,
@@ -25,9 +31,11 @@ import type {
   SuggestionRecord,
   TransactionRecord,
   TransactionStatus,
+  VisitorLogRecord,
+  VisitorStats,
 } from '@/lib/types';
 
-type AdminTab = 'transactions' | 'suggestions';
+type AdminTab = 'transactions' | 'suggestions' | 'visitors';
 
 interface AdminClientProps {
   initialAuthenticated: boolean;
@@ -49,6 +57,12 @@ export function AdminClient({
   const [suggestions, setSuggestions] = useState<SuggestionRecord[]>(
     initialOverview?.suggestions ?? []
   );
+  const [visitors, setVisitors] = useState<VisitorLogRecord[]>(
+    initialOverview?.visitors ?? []
+  );
+  const [visitorStats, setVisitorStats] = useState<VisitorStats>(
+    initialOverview?.visitorStats ?? { totalVisits: 0, uniqueIps: 0, visits24h: 0 }
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -64,6 +78,9 @@ export function AdminClient({
   const [txStatusFilter, setTxStatusFilter] = useState<'ALL' | TransactionStatus>('ALL');
   const [divisionFilter, setDivisionFilter] = useState<string>('Semua');
   const [approvalFilter, setApprovalFilter] = useState<'ALL' | 'APPROVED' | 'UNAPPROVED'>('ALL');
+  const [visitorPathFilter, setVisitorPathFilter] = useState<string>('Semua');
+  const [visitorSearch, setVisitorSearch] = useState<string>('');
+  const [copiedIpId, setCopiedIpId] = useState<number | null>(null);
   const [updatingSuggestionId, setUpdatingSuggestionId] = useState<number | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
 
@@ -93,6 +110,8 @@ export function AdminClient({
       setSummary(overview.summary);
       setTransactions(overview.transactions);
       setSuggestions(overview.suggestions);
+      setVisitors(overview.visitors ?? []);
+      setVisitorStats(overview.visitorStats ?? { totalVisits: 0, uniqueIps: 0, visits24h: 0 });
       setExpectedInput(String(overview.expected_total));
     } catch {
       setErrorMsg('Gagal memuat data admin. Periksa koneksi server atau TiDB Cloud.');
@@ -267,6 +286,28 @@ export function AdminClient({
     () => suggestions.filter((s) => s.is_approved).length,
     [suggestions]
   );
+
+  const visitorPathOptions = useMemo(() => {
+    return ['Semua', ...Array.from(new Set(visitors.map((v) => v.path)))];
+  }, [visitors]);
+
+  const filteredVisitors = useMemo(() => {
+    const q = visitorSearch.trim().toLowerCase();
+    return visitors.filter((v) => {
+      if (visitorPathFilter !== 'Semua' && v.path !== visitorPathFilter) return false;
+      if (q) {
+        const hay = `${v.ip_address} ${v.location || ''} ${v.browser} ${v.device_type} ${v.path}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [visitors, visitorPathFilter, visitorSearch]);
+
+  async function handleCopyIp(id: number, ip: string) {
+    await navigator.clipboard.writeText(ip);
+    setCopiedIpId(id);
+    setTimeout(() => setCopiedIpId(null), 1800);
+  }
 
   if (!authenticated) {
     return (
@@ -445,11 +486,11 @@ export function AdminClient({
       </div>
 
       {/* Tabs */}
-      <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <div className="mt-6 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
           onClick={() => setActiveTab('transactions')}
-          className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
             activeTab === 'transactions'
               ? 'bg-emerald-900 text-white shadow-sm'
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -461,7 +502,7 @@ export function AdminClient({
         <button
           type="button"
           onClick={() => setActiveTab('suggestions')}
-          className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
             activeTab === 'suggestions'
               ? 'bg-emerald-900 text-white shadow-sm'
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -469,6 +510,18 @@ export function AdminClient({
         >
           <MessageSquare className="h-4 w-4 shrink-0" />
           <span className="truncate">Aspirasi ({suggestions.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('visitors')}
+          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
+            activeTab === 'visitors'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Globe className="h-4 w-4 shrink-0" />
+          <span className="truncate">Pengunjung ({visitorStats.totalVisits})</span>
         </button>
       </div>
 
@@ -823,6 +876,180 @@ export function AdminClient({
                             'Setujui Pilihan'
                           )}
                         </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab Content: Visitors & IP Logs */}
+      {activeTab === 'visitors' && (
+        <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
+                Log Kunjungan &amp; Alamat IP
+              </h2>
+              <p className="text-xs text-slate-500">
+                Menampilkan maksimal 100 kunjungan terbaru secara real-time
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 tabular-nums">
+                Total: {visitorStats.totalVisits}
+              </span>
+              <span className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 tabular-nums">
+                IP Unik: {visitorStats.uniqueIps}
+              </span>
+              <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 tabular-nums">
+                24 Jam: {visitorStats.visits24h}
+              </span>
+            </div>
+          </div>
+
+          {/* Filter & Search IP */}
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                maxLength={64}
+                value={visitorSearch}
+                onChange={(e) => setVisitorSearch(e.target.value)}
+                placeholder="Cari IP, kota, browser..."
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-base text-slate-800 outline-none focus:border-emerald-700 focus:bg-white sm:text-xs"
+              />
+            </div>
+
+            <select
+              value={visitorPathFilter}
+              onChange={(e) => setVisitorPathFilter(e.target.value)}
+              aria-label="Filter Halaman"
+              className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:text-xs"
+            >
+              {visitorPathOptions.map((p) => (
+                <option key={p} value={p}>
+                  Halaman: {p}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Mobile Card List (< md) */}
+          <div className="thin-scrollbar mt-4 max-h-[460px] space-y-3 overflow-y-auto overscroll-contain pr-1 md:hidden">
+            {filteredVisitors.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">
+                Belum ada catatan kunjungan yang sesuai filter.
+              </p>
+            ) : (
+              filteredVisitors.map((v) => (
+                <div
+                  key={v.id}
+                  className="cv-auto rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyIp(v.id, v.ip_address)}
+                      className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-emerald-950"
+                    >
+                      <span>{v.ip_address}</span>
+                      {copiedIpId === v.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5 text-slate-400" />
+                      )}
+                    </button>
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                      {v.path}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-medium ring-1 ring-slate-200">
+                      <MonitorSmartphone className="h-3 w-3 text-emerald-700" />
+                      {v.device_type} · {v.browser}
+                    </span>
+                    {v.location && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+                        <MapPin className="h-3 w-3 text-amber-600" />
+                        {v.location}
+                      </span>
+                    )}
+                  </div>
+
+                  {v.referer && (
+                    <p className="mt-1.5 truncate text-[11px] text-slate-500">
+                      Sumber: {v.referer}
+                    </p>
+                  )}
+
+                  <p className="mt-1.5 text-[11px] text-slate-400">
+                    {formatDateTimeWIB(v.visited_at)}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="thin-scrollbar mt-4 hidden max-h-[540px] overflow-auto md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
+                <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 pr-4">Waktu (WIB)</th>
+                  <th className="py-3 pr-4">IP Address</th>
+                  <th className="py-3 pr-4">Halaman</th>
+                  <th className="py-3 pr-4">Perangkat &amp; Browser</th>
+                  <th className="py-3 pr-4">Lokasi</th>
+                  <th className="py-3">Sumber / Referer</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredVisitors.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-xs text-slate-500">
+                      Belum ada catatan kunjungan yang sesuai filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredVisitors.map((v) => (
+                    <tr key={v.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pr-4 text-xs text-slate-500 whitespace-nowrap">
+                        {formatDateTimeWIB(v.visited_at)}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyIp(v.id, v.ip_address)}
+                          className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-emerald-950 hover:text-emerald-700"
+                        >
+                          <span>{v.ip_address}</span>
+                          {copiedIpId === v.id ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3 w-3 text-slate-400" />
+                          )}
+                        </button>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-800">
+                          {v.path}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-700">
+                        <span className="font-semibold">{v.device_type}</span> · {v.browser}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-600">
+                        {v.location || <span className="text-slate-400">—</span>}
+                      </td>
+                      <td className="max-w-xs truncate py-3 text-xs text-slate-500">
+                        {v.referer || <span className="text-slate-400">Langsung</span>}
                       </td>
                     </tr>
                   ))

@@ -47,3 +47,20 @@ CREATE TABLE IF NOT EXISTS `fund_settings` (
 INSERT INTO `fund_settings` (`id`, `expected_total`)
 VALUES (1, 1200000.00)
 ON DUPLICATE KEY UPDATE `id` = `id`;
+
+-- 4. Tabel log kunjungan & alamat IP pengunjung
+CREATE TABLE IF NOT EXISTS `visitor_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip_address` VARCHAR(64) NOT NULL,
+  `path` VARCHAR(160) NOT NULL,
+  `device_type` VARCHAR(32) NOT NULL DEFAULT 'Desktop',
+  `browser` VARCHAR(64) NOT NULL DEFAULT 'Unknown',
+  `user_agent` VARCHAR(255) NOT NULL DEFAULT '',
+  `location` VARCHAR(120) NULL DEFAULT NULL,
+  `referer` VARCHAR(255) NULL DEFAULT NULL,
+  `visited_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_visitor_visited_at` (`visited_at`),
+  KEY `idx_visitor_ip` (`ip_address`),
+  KEY `idx_visitor_path` (`path`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

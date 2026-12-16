@@ -31,11 +31,31 @@ export interface FundSummary {
   updatedAt: string;
 }
 
+export interface VisitorLogRecord {
+  id: number;
+  ip_address: string;
+  path: string;
+  device_type: string;
+  browser: string;
+  user_agent: string;
+  location: string | null;
+  referer: string | null;
+  visited_at: string;
+}
+
+export interface VisitorStats {
+  totalVisits: number;
+  uniqueIps: number;
+  visits24h: number;
+}
+
 export interface AdminOverviewData {
   summary: FundSummary;
   transactions: TransactionRecord[];
   suggestions: SuggestionRecord[];
   expected_total: number;
+  visitors: VisitorLogRecord[];
+  visitorStats: VisitorStats;
 }
 
 export interface MidtransAction {

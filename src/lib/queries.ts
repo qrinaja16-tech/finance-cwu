@@ -8,6 +8,7 @@ import type {
   SuggestionRecord,
   TransactionRecord,
   TransactionStatus,
+  VisitorLogRecord,
 } from '@/lib/types';
 
 interface SumRow extends RowDataPacket {
@@ -36,6 +37,24 @@ interface TransactionRow extends RowDataPacket {
   qr_url: string | null;
   created_at: string | Date;
   settled_at: string | Date | null;
+}
+
+interface VisitorRow extends RowDataPacket {
+  id: number;
+  ip_address: string;
+  path: string;
+  device_type: string;
+  browser: string;
+  user_agent: string;
+  location: string | null;
+  referer: string | null;
+  visited_at: string | Date;
+}
+
+interface VisitorStatsRow extends RowDataPacket {
+  total_visits: number | string;
+  unique_ips: number | string;
+  visits_24h: number | string;
 }
 
 function isMissingSchemaError(err: unknown): boolean {
@@ -132,21 +151,45 @@ export async function getSuggestions(division?: string): Promise<SuggestionRecor
   });
 }
 
+export function serializeVisitorLog(row: VisitorRow): VisitorLogRecord {
+  return {
+    id: Number(row.id),
+    ip_address: row.ip_address,
+    path: row.path,
+    device_type: row.device_type,
+    browser: row.browser,
+    user_agent: row.user_agent,
+    location: row.location,
+    referer: row.referer,
+    visited_at:
+      row.visited_at instanceof Date ? row.visited_at.toISOString() : String(row.visited_at),
+  };
+}
+
 export async function getAdminOverview(): Promise<AdminOverviewData> {
   return withAutoInit(async () => {
     const pool = getPool();
-    const [[txRows], [sugRows], [settingRows]] = await Promise.all([
-      pool.query<TransactionRow[]>(
-        'SELECT id, order_id, treasurer_name, amount, status, qr_url, created_at, settled_at FROM transactions ORDER BY created_at DESC, id DESC'
-      ),
-      pool.query<SuggestionRow[]>(
-        'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions ORDER BY is_approved DESC, created_at DESC, id DESC'
-      ),
-      pool.query<SettingRow[]>('SELECT expected_total FROM fund_settings WHERE id = 1 LIMIT 1'),
-    ]);
+    const [[txRows], [sugRows], [settingRows], [visitorRows], [visitorStatsRows]] =
+      await Promise.all([
+        pool.query<TransactionRow[]>(
+          'SELECT id, order_id, treasurer_name, amount, status, qr_url, created_at, settled_at FROM transactions ORDER BY created_at DESC, id DESC'
+        ),
+        pool.query<SuggestionRow[]>(
+          'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions ORDER BY is_approved DESC, created_at DESC, id DESC'
+        ),
+        pool.query<SettingRow[]>('SELECT expected_total FROM fund_settings WHERE id = 1 LIMIT 1'),
+        pool.query<VisitorRow[]>(
+          'SELECT id, ip_address, path, device_type, browser, user_agent, location, referer, visited_at FROM visitor_logs ORDER BY visited_at DESC, id DESC LIMIT 100'
+        ),
+        pool.query<VisitorStatsRow[]>(
+          'SELECT COUNT(*) AS total_visits, COUNT(DISTINCT ip_address) AS unique_ips, COALESCE(SUM(CASE WHEN visited_at >= NOW() - INTERVAL 1 DAY THEN 1 ELSE 0 END), 0) AS visits_24h FROM visitor_logs'
+        ),
+      ]);
 
     const transactions = txRows.map(serializeTransaction);
     const suggestions = sugRows.map(serializeSuggestion);
+    const visitors = visitorRows.map(serializeVisitorLog);
+    const statsRow = visitorStatsRows[0];
     const expectedTotal = Number(settingRows[0]?.expected_total ?? 1200000);
     const collectedTotal = transactions.reduce(
       (acc, tx) => (tx.status === 'SETTLEMENT' ? acc + tx.amount : acc),
@@ -158,6 +201,12 @@ export async function getAdminOverview(): Promise<AdminOverviewData> {
       transactions,
       suggestions,
       expected_total: expectedTotal,
+      visitors,
+      visitorStats: {
+        totalVisits: Number(statsRow?.total_visits ?? 0),
+        uniqueIps: Number(statsRow?.unique_ips ?? 0),
+        visits24h: Number(statsRow?.visits_24h ?? 0),
+      },
     };
   });
 }

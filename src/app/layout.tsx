@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
+import { VisitTracker } from '@/components/VisitTracker';
 import './globals.css';
 
 const inter = Inter({
@@ -38,6 +39,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${inter.variable} ${jakarta.variable}`}>
       <body className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900">
+        <VisitTracker />
         <Navbar />
         <main className="flex-1 pb-20 md:pb-0">{children}</main>
         <div className="pb-16 md:pb-0">
