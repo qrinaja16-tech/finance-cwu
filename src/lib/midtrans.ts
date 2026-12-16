@@ -72,6 +72,20 @@ export function mapMidtransStatus(
   return 'PENDING';
 }
 
+function getOverrideNotificationUrl(): string | null {
+  const explicit = process.env.MIDTRANS_NOTIFICATION_URL?.trim();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
+  const candidate = explicit || (appUrl ? `${appUrl}/api/payment/webhook` : '');
+  if (!candidate) return null;
+
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createQrisCharge(params: {
   orderId: string;
   amount: number;
@@ -84,6 +98,7 @@ export async function createQrisCharge(params: {
   const grossAmount = Math.round(params.amount);
   const itemName = `Setor Sisa Kas CWU - ${params.treasurerName}`.slice(0, 50);
   const acquirer = process.env.MIDTRANS_QRIS_ACQUIRER?.trim();
+  const overrideNotificationUrl = getOverrideNotificationUrl();
 
   const body: Record<string, unknown> = {
     payment_type: 'qris',
@@ -112,13 +127,19 @@ export async function createQrisCharge(params: {
     body.qris = { acquirer };
   }
 
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Authorization: getAuthHeader(),
+  };
+
+  if (overrideNotificationUrl) {
+    headers['X-Override-Notification'] = overrideNotificationUrl;
+  }
+
   const response = await fetch(`${getMidtransBaseUrl()}/v2/charge`, {
     method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      Authorization: getAuthHeader(),
-    },
+    headers,
     body: JSON.stringify(body),
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),
