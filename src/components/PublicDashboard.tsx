@@ -616,7 +616,7 @@ export function PublicDashboard({
           {/* Kolom Kanan: Daftar Aspirasi Masuk */}
           <div className="w-full min-w-0 lg:col-span-7">
             <div className="w-full min-w-0 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-7">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                     <Users className="h-5 w-5" />
@@ -630,27 +630,28 @@ export function PublicDashboard({
                     </p>
                   </div>
                 </div>
-              </div>
 
-              {/* Filter divisi rapi wrap di semua ukuran layar tanpa terpotong */}
-              {suggestions.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {availableDivisions.map((div) => (
-                    <button
-                      key={div}
-                      type="button"
-                      onClick={() => setFilterDivision(div)}
-                      className={`max-w-full rounded-full px-3 py-1.5 text-left text-xs font-semibold leading-tight transition-colors ${
-                        filterDivision === div
-                          ? 'bg-emerald-900 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
-                      }`}
-                    >
-                      {div}
-                    </button>
-                  ))}
-                </div>
-              )}
+                {suggestions.length > 0 && (
+                  <select
+                    value={filterDivision}
+                    onChange={(e) => setFilterDivision(e.target.value)}
+                    aria-label="Filter berdasarkan divisi"
+                    className="min-h-[42px] w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base font-semibold text-slate-700 outline-none transition-colors focus:border-emerald-700 focus:bg-white sm:w-56 sm:text-xs"
+                  >
+                    {availableDivisions.map((div) => {
+                      const count =
+                        div === 'Semua'
+                          ? suggestions.length
+                          : suggestions.filter((s) => s.division === div).length;
+                      return (
+                        <option key={div} value={div}>
+                          {div === 'Semua' ? `Semua Divisi (${count})` : `${div} (${count})`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
 
               <div className="thin-scrollbar mt-4 max-h-[420px] space-y-3 overflow-y-auto overscroll-contain pr-1 sm:mt-5 sm:max-h-[540px]">
                 {filteredSuggestions.length === 0 ? (
