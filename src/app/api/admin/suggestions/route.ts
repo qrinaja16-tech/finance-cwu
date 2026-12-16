@@ -14,6 +14,7 @@ interface SuggestionRow extends RowDataPacket {
   division: string;
   suggestion_text: string;
   is_approved: number | boolean;
+  is_hidden: number | boolean;
   created_at: string | Date;
 }
 
@@ -45,13 +46,13 @@ export async function GET(req: NextRequest) {
       const pool = getPool();
       if (division && division !== 'Semua') {
         const [result] = await pool.query<SuggestionRow[]>(
-          'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions WHERE division = ? ORDER BY is_approved DESC, created_at DESC, id DESC',
+          'SELECT id, member_name, division, suggestion_text, is_approved, is_hidden, created_at FROM suggestions WHERE division = ? ORDER BY is_approved DESC, created_at DESC, id DESC',
           [division]
         );
         return result.map(serializeSuggestion);
       }
       const [result] = await pool.query<SuggestionRow[]>(
-        'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions ORDER BY is_approved DESC, created_at DESC, id DESC'
+        'SELECT id, member_name, division, suggestion_text, is_approved, is_hidden, created_at FROM suggestions ORDER BY is_approved DESC, created_at DESC, id DESC'
       );
       return result.map(serializeSuggestion);
     });

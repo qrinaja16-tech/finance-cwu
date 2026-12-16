@@ -18,6 +18,7 @@ interface SuggestionRow extends RowDataPacket {
   division: string;
   suggestion_text: string;
   is_approved: number | boolean;
+  is_hidden: number | boolean;
   created_at: string | Date;
 }
 
@@ -89,12 +90,12 @@ export async function POST(req: NextRequest) {
     const created = await withAutoInit(async () => {
       const pool = getPool();
       const [insertRes] = await pool.query<ResultSetHeader>(
-        'INSERT INTO suggestions (member_name, division, suggestion_text, is_approved) VALUES (?, ?, ?, FALSE)',
+        'INSERT INTO suggestions (member_name, division, suggestion_text, is_approved, is_hidden) VALUES (?, ?, ?, FALSE, FALSE)',
         [nameCheck.value, divisionCheck.value, textCheck.value]
       );
 
       const [rows] = await pool.query<SuggestionRow[]>(
-        'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions WHERE id = ? LIMIT 1',
+        'SELECT id, member_name, division, suggestion_text, is_approved, is_hidden, created_at FROM suggestions WHERE id = ? LIMIT 1',
         [insertRes.insertId]
       );
 

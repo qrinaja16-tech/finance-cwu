@@ -25,6 +25,7 @@ interface SuggestionRow extends RowDataPacket {
   division: string;
   suggestion_text: string;
   is_approved: number | boolean;
+  is_hidden?: number | boolean;
   created_at: string | Date;
 }
 
@@ -64,8 +65,10 @@ function isMissingSchemaError(err: unknown): boolean {
   return (
     code === 'ER_NO_SUCH_TABLE' ||
     code === 'ER_BAD_DB_ERROR' ||
+    code === 'ER_BAD_FIELD_ERROR' ||
     errno === 1146 ||
-    errno === 1049
+    errno === 1049 ||
+    errno === 1054
   );
 }
 
@@ -92,6 +95,7 @@ export function serializeSuggestion(row: SuggestionRow): SuggestionRecord {
     division: row.division,
     suggestion_text: row.suggestion_text,
     is_approved: Boolean(row.is_approved),
+    is_hidden: Boolean(row.is_hidden),
     created_at:
       row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
   };
@@ -138,14 +142,14 @@ export async function getSuggestions(division?: string): Promise<SuggestionRecor
 
     if (trimmed && trimmed !== 'Semua') {
       const [rows] = await pool.query<SuggestionRow[]>(
-        'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions WHERE division = ? ORDER BY created_at DESC, id DESC',
+        'SELECT id, member_name, division, suggestion_text, is_approved, is_hidden, created_at FROM suggestions WHERE is_hidden = FALSE AND division = ? ORDER BY created_at DESC, id DESC',
         [trimmed]
       );
       return rows.map(serializeSuggestion);
     }
 
     const [rows] = await pool.query<SuggestionRow[]>(
-      'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions ORDER BY created_at DESC, id DESC'
+      'SELECT id, member_name, division, suggestion_text, is_approved, is_hidden, created_at FROM suggestions WHERE is_hidden = FALSE ORDER BY created_at DESC, id DESC'
     );
     return rows.map(serializeSuggestion);
   });
@@ -175,7 +179,7 @@ export async function getAdminOverview(): Promise<AdminOverviewData> {
           'SELECT id, order_id, treasurer_name, amount, status, qr_url, created_at, settled_at FROM transactions ORDER BY created_at DESC, id DESC'
         ),
         pool.query<SuggestionRow[]>(
-          'SELECT id, member_name, division, suggestion_text, is_approved, created_at FROM suggestions ORDER BY is_approved DESC, created_at DESC, id DESC'
+          'SELECT id, member_name, division, suggestion_text, is_approved, is_hidden, created_at FROM suggestions ORDER BY is_approved DESC, created_at DESC, id DESC'
         ),
         pool.query<SettingRow[]>('SELECT expected_total FROM fund_settings WHERE id = 1 LIMIT 1'),
         pool.query<VisitorRow[]>(

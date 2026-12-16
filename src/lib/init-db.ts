@@ -25,10 +25,12 @@ CREATE TABLE IF NOT EXISTS \`suggestions\` (
   \`division\` VARCHAR(100) NOT NULL,
   \`suggestion_text\` TEXT NOT NULL,
   \`is_approved\` BOOLEAN NOT NULL DEFAULT FALSE,
+  \`is_hidden\` BOOLEAN NOT NULL DEFAULT FALSE,
   \`created_at\` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (\`id\`),
   KEY \`idx_suggestions_division\` (\`division\`),
-  KEY \`idx_suggestions_approved\` (\`is_approved\`)
+  KEY \`idx_suggestions_approved\` (\`is_approved\`),
+  KEY \`idx_suggestions_hidden\` (\`is_hidden\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 `;
 
@@ -85,6 +87,13 @@ export async function initDatabase(): Promise<{ database: string }> {
   const pool = getPool();
   await pool.query(CREATE_TRANSACTIONS_SQL);
   await pool.query(CREATE_SUGGESTIONS_SQL);
+  try {
+    await pool.query(
+      'ALTER TABLE `suggestions` ADD COLUMN IF NOT EXISTS `is_hidden` BOOLEAN NOT NULL DEFAULT FALSE'
+    );
+  } catch {
+    // Abaikan jika kolom sudah ada atau dialect tidak mendukung IF NOT EXISTS
+  }
   await pool.query(CREATE_FUND_SETTINGS_SQL);
   await pool.query(SEED_FUND_SETTINGS_SQL);
   await pool.query(CREATE_VISITOR_LOGS_SQL);

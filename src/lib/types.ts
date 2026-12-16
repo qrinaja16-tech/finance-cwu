@@ -19,6 +19,7 @@ export interface SuggestionRecord {
   division: string;
   suggestion_text: string;
   is_approved: boolean;
+  is_hidden: boolean;
   created_at: string;
 }
 

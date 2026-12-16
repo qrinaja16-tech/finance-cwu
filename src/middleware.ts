@@ -210,14 +210,21 @@ export function middleware(req: NextRequest) {
           true
         );
       }
+    }
 
-      // Validasi Origin (anti-CSRF) kecuali webhook dari server Midtrans
-      if (!isWebhook && !isSameOriginAllowed(req)) {
-        return applySecurityHeaders(
-          NextResponse.json({ error: 'Origin request tidak diizinkan (CSRF check).' }, { status: 403 }),
-          true
-        );
-      }
+    // Validasi Origin (anti-CSRF) untuk semua mutasi termasuk DELETE, kecuali webhook Midtrans
+    if (
+      (req.method === 'POST' ||
+        req.method === 'PATCH' ||
+        req.method === 'PUT' ||
+        req.method === 'DELETE') &&
+      !isWebhook &&
+      !isSameOriginAllowed(req)
+    ) {
+      return applySecurityHeaders(
+        NextResponse.json({ error: 'Origin request tidak diizinkan (CSRF check).' }, { status: 403 }),
+        true
+      );
     }
 
     // Rate limit per IP: 120 req/menit untuk API umum, 60 req/menit untuk webhook (anti-flood)

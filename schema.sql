@@ -30,11 +30,16 @@ CREATE TABLE IF NOT EXISTS `suggestions` (
   `division` VARCHAR(100) NOT NULL,
   `suggestion_text` TEXT NOT NULL,
   `is_approved` BOOLEAN NOT NULL DEFAULT FALSE,
+  `is_hidden` BOOLEAN NOT NULL DEFAULT FALSE,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_suggestions_division` (`division`),
-  KEY `idx_suggestions_approved` (`is_approved`)
+  KEY `idx_suggestions_approved` (`is_approved`),
+  KEY `idx_suggestions_hidden` (`is_hidden`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `suggestions`
+  ADD COLUMN IF NOT EXISTS `is_hidden` BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 3. Tabel pengaturan target sisa kas
 CREATE TABLE IF NOT EXISTS `fund_settings` (
