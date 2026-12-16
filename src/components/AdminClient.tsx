@@ -1,0 +1,837 @@
+'use client';
+
+import { useCallback, useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Clock,
+  Coins,
+  Database,
+  FileCheck2,
+  Loader2,
+  LogOut,
+  MessageSquare,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  TrendingDown,
+  XCircle,
+} from 'lucide-react';
+import { PinGate } from '@/components/PinGate';
+import { buildFundSummary, formatDateTimeWIB, formatRupiah } from '@/lib/constants';
+import { INPUT_LIMITS } from '@/lib/input-guard';
+import type {
+  AdminOverviewData,
+  FundSummary,
+  SuggestionRecord,
+  TransactionRecord,
+  TransactionStatus,
+} from '@/lib/types';
+
+type AdminTab = 'transactions' | 'suggestions';
+
+interface AdminClientProps {
+  initialAuthenticated: boolean;
+  initialOverview: AdminOverviewData | null;
+  initialError?: string | null;
+}
+
+export function AdminClient({
+  initialAuthenticated,
+  initialOverview,
+  initialError = null,
+}: AdminClientProps) {
+  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
+  const [loading, setLoading] = useState(false);
+  const [summary, setSummary] = useState<FundSummary | null>(initialOverview?.summary ?? null);
+  const [transactions, setTransactions] = useState<TransactionRecord[]>(
+    initialOverview?.transactions ?? []
+  );
+  const [suggestions, setSuggestions] = useState<SuggestionRecord[]>(
+    initialOverview?.suggestions ?? []
+  );
+  const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Settings expected_total
+  const [expectedInput, setExpectedInput] = useState(
+    String(initialOverview?.expected_total ?? 1200000)
+  );
+  const [savingExpected, setSavingExpected] = useState(false);
+  const [initializingDb, setInitializingDb] = useState(false);
+
+  // Filters & Tabs
+  const [activeTab, setActiveTab] = useState<AdminTab>('transactions');
+  const [txStatusFilter, setTxStatusFilter] = useState<'ALL' | TransactionStatus>('ALL');
+  const [divisionFilter, setDivisionFilter] = useState<string>('Semua');
+  const [approvalFilter, setApprovalFilter] = useState<'ALL' | 'APPROVED' | 'UNAPPROVED'>('ALL');
+  const [updatingSuggestionId, setUpdatingSuggestionId] = useState<number | null>(null);
+  const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  };
+
+  const loadAdminData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Gagal memuat data admin.');
+        return;
+      }
+
+      const overview = data as AdminOverviewData;
+      setSummary(overview.summary);
+      setTransactions(overview.transactions);
+      setSuggestions(overview.suggestions);
+      setExpectedInput(String(overview.expected_total));
+    } catch {
+      setErrorMsg('Gagal memuat data admin. Periksa koneksi server atau TiDB Cloud.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin' }),
+    });
+    setAuthenticated(false);
+  }
+
+  async function handleSaveExpectedTotal(e: React.FormEvent) {
+    e.preventDefault();
+    const numeric = Number(expectedInput.replace(/[^\d]/g, ''));
+    if (
+      !Number.isFinite(numeric) ||
+      numeric < 0 ||
+      numeric > INPUT_LIMITS.MAX_EXPECTED_TOTAL
+    ) {
+      setErrorMsg(
+        `Target total kas harus antara Rp 0 hingga Rp ${INPUT_LIMITS.MAX_EXPECTED_TOTAL.toLocaleString('id-ID')}.`
+      );
+      return;
+    }
+
+    setSavingExpected(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expected_total: numeric }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Gagal menyimpan target kas.');
+        return;
+      }
+
+      const collected = summary?.collectedTotal ?? 0;
+      setSummary(buildFundSummary(collected, numeric));
+      showToast(`Target kas diperbarui menjadi ${formatRupiah(numeric)}`);
+    } catch {
+      setErrorMsg('Gagal menghubungi server saat menyimpan target.');
+    } finally {
+      setSavingExpected(false);
+    }
+  }
+
+  async function handleInitDb() {
+    setInitializingDb(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/admin/init-db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Gagal menginisialisasi database TiDB.');
+        return;
+      }
+      showToast(data.message || 'Database TiDB berhasil diinisialisasi.');
+      await loadAdminData();
+    } catch {
+      setErrorMsg('Gagal terhubung saat inisialisasi database.');
+    } finally {
+      setInitializingDb(false);
+    }
+  }
+
+  async function handleToggleSuggestion(suggestion: SuggestionRecord) {
+    const nextApproved = !suggestion.is_approved;
+
+    // Optimistic update: langsung responsif 0ms di HP/desktop
+    setSuggestions((prev) =>
+      prev.map((item) =>
+        item.id === suggestion.id ? { ...item, is_approved: nextApproved } : item
+      )
+    );
+    setUpdatingSuggestionId(suggestion.id);
+    setErrorMsg(null);
+
+    try {
+      const res = await fetch(`/api/admin/suggestions/${suggestion.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_approved: nextApproved }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        // Rollback jika gagal
+        setSuggestions((prev) =>
+          prev.map((item) =>
+            item.id === suggestion.id ? { ...item, is_approved: suggestion.is_approved } : item
+          )
+        );
+        setErrorMsg(data.error || 'Gagal mengubah status persetujuan.');
+        return;
+      }
+
+      showToast(
+        nextApproved
+          ? `Aspirasi dari ${suggestion.member_name} ditandai DISETUJUI.`
+          : `Persetujuan aspirasi ${suggestion.member_name} dibatalkan.`
+      );
+    } catch {
+      setSuggestions((prev) =>
+        prev.map((item) =>
+          item.id === suggestion.id ? { ...item, is_approved: suggestion.is_approved } : item
+        )
+      );
+      setErrorMsg('Terjadi gangguan jaringan saat memperbarui aspirasi.');
+    } finally {
+      setUpdatingSuggestionId(null);
+    }
+  }
+
+  async function handleSyncMidtransStatus(orderId: string) {
+    setSyncingOrderId(orderId);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/payment/status?order_id=${encodeURIComponent(orderId)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Gagal sinkronisasi status ke Midtrans.');
+        return;
+      }
+      showToast(`Status order ${orderId}: ${data.transaction?.status || 'diperbarui'}`);
+      await loadAdminData();
+    } catch {
+      setErrorMsg('Gagal memeriksa status Midtrans.');
+    } finally {
+      setSyncingOrderId(null);
+    }
+  }
+
+  const filteredTransactions = useMemo(() => {
+    if (txStatusFilter === 'ALL') return transactions;
+    return transactions.filter((t) => t.status === txStatusFilter);
+  }, [transactions, txStatusFilter]);
+
+  const divisionOptions = useMemo(() => {
+    return ['Semua', ...Array.from(new Set(suggestions.map((s) => s.division)))];
+  }, [suggestions]);
+
+  const filteredSuggestions = useMemo(() => {
+    return suggestions.filter((s) => {
+      if (divisionFilter !== 'Semua' && s.division !== divisionFilter) return false;
+      if (approvalFilter === 'APPROVED' && !s.is_approved) return false;
+      if (approvalFilter === 'UNAPPROVED' && s.is_approved) return false;
+      return true;
+    });
+  }, [suggestions, divisionFilter, approvalFilter]);
+
+  const pendingCount = useMemo(
+    () => transactions.filter((t) => t.status === 'PENDING').length,
+    [transactions]
+  );
+
+  const approvedSuggestionCount = useMemo(
+    () => suggestions.filter((s) => s.is_approved).length,
+    [suggestions]
+  );
+
+  if (!authenticated) {
+    return (
+      <PinGate
+        role="admin"
+        title="Dashboard Admin CWU UNUJA"
+        subtitle="Masukkan PIN Admin untuk memantau log setoran bendahara, mengatur target kas, dan memutuskan aspirasi."
+        onSuccess={() => {
+          setAuthenticated(true);
+          loadAdminData();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      {/* Header */}
+      <div
+        className="flex flex-col gap-4 rounded-3xl p-5 text-white shadow-soft sm:flex-row sm:items-center sm:justify-between sm:p-7"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 85% 15%, rgba(251, 191, 36, 0.14), transparent 45%), linear-gradient(135deg, #022c22 0%, #064e3b 55%, #042f2e 100%)',
+        }}
+      >
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-300 sm:text-xs">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Panel Kendali Admin &amp; Pengurus Inti
+          </span>
+          <h1 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Manajemen Kas &amp; Aspirasi CWU
+          </h1>
+          <p className="mt-1 text-xs text-emerald-100/80 sm:text-sm">
+            Audit seluruh penyetoran bendahara, ubah target saldo kas, dan tetapkan keputusan
+            aspirasi anggota.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={loadAdminData}
+            disabled={loading}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      {toastMsg && (
+        <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-sm">
+          {toastMsg}
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 shadow-sm">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* KPI Row */}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-4">
+        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
+            <span>Terkumpul</span>
+            <Coins className="h-4 w-4 text-emerald-700" />
+          </div>
+          <p className="mt-1.5 font-display text-lg font-extrabold text-emerald-950 tabular-nums sm:mt-2 sm:text-2xl">
+            {formatRupiah(summary?.collectedTotal ?? 0)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
+            <span>Kekurangan Kas</span>
+            <TrendingDown className="h-4 w-4 text-amber-600" />
+          </div>
+          <p className="mt-1.5 font-display text-lg font-extrabold text-amber-700 tabular-nums sm:mt-2 sm:text-2xl">
+            {formatRupiah(summary?.shortfall ?? 0)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
+            <span>Order Pending</span>
+            <Clock className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-1.5 font-display text-lg font-extrabold text-slate-900 tabular-nums sm:mt-2 sm:text-2xl">
+            {pendingCount} <span className="text-xs font-medium text-slate-500">order</span>
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 sm:text-xs">
+            <span>Aspirasi Dipilih</span>
+            <FileCheck2 className="h-4 w-4 text-emerald-700" />
+          </div>
+          <p className="mt-1.5 font-display text-lg font-extrabold text-slate-900 tabular-nums sm:mt-2 sm:text-2xl">
+            {approvedSuggestionCount}{' '}
+            <span className="text-xs font-medium text-slate-500">/ {suggestions.length}</span>
+          </p>
+        </div>
+      </div>
+
+      {/* Pengaturan Expected Total & TiDB Init */}
+      <div className="mt-5 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:mt-6 sm:p-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <form
+            onSubmit={handleSaveExpectedTotal}
+            className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <div className="w-full sm:max-w-xs">
+              <label
+                htmlFor="expected_total"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600"
+              >
+                Target Total Kas (`expected_total`)
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                  Rp
+                </span>
+                <input
+                  id="expected_total"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={INPUT_LIMITS.MAX_EXPECTED_TOTAL}
+                  step={1000}
+                  value={expectedInput}
+                  onChange={(e) => setExpectedInput(e.target.value)}
+                  className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3.5 text-base font-bold text-slate-900 tabular-nums outline-none focus:border-emerald-700 focus:bg-white focus:ring-4 focus:ring-emerald-600/10 sm:text-sm"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={savingExpected}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
+            >
+              {savingExpected ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              <span>Simpan Target Kas</span>
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={handleInitDb}
+            disabled={initializingDb}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-60"
+          >
+            {initializingDb ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Database className="h-4 w-4 text-emerald-700" />
+            )}
+            <span>Inisialisasi Tabel TiDB</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <button
+          type="button"
+          onClick={() => setActiveTab('transactions')}
+          className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+            activeTab === 'transactions'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Coins className="h-4 w-4 shrink-0" />
+          <span className="truncate">Transaksi ({transactions.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('suggestions')}
+          className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+            activeTab === 'suggestions'
+              ? 'bg-emerald-900 text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <MessageSquare className="h-4 w-4 shrink-0" />
+          <span className="truncate">Aspirasi ({suggestions.length})</span>
+        </button>
+      </div>
+
+      {/* Tab Content: Transactions */}
+      {activeTab === 'transactions' && (
+        <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
+              Log Detail Transaksi Bendahara
+            </h2>
+            <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+              {(['ALL', 'SETTLEMENT', 'PENDING', 'EXPIRED'] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setTxStatusFilter(status)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    txStatusFilter === status
+                      ? 'bg-emerald-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'
+                  }`}
+                >
+                  {status === 'ALL' ? 'Semua' : status}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Card List (< md) */}
+          <div className="thin-scrollbar mt-4 max-h-[460px] space-y-3 overflow-y-auto overscroll-contain pr-1 md:hidden">
+            {filteredTransactions.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">
+                Belum ada data transaksi pada filter ini.
+              </p>
+            ) : (
+              filteredTransactions.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="cv-auto rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-display text-sm font-bold text-slate-900">
+                        {tx.treasurer_name}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-500">{tx.order_id}</p>
+                    </div>
+                    {tx.status === 'SETTLEMENT' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                        <CheckCircle2 className="h-3 w-3" />
+                        SETTLEMENT
+                      </span>
+                    ) : tx.status === 'PENDING' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                        <Clock className="h-3 w-3" />
+                        PENDING
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                        <XCircle className="h-3 w-3" />
+                        EXPIRED
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-2.5 font-display text-xl font-extrabold text-emerald-900 tabular-nums">
+                    {formatRupiah(tx.amount)}
+                  </p>
+
+                  <div className="mt-2 space-y-0.5 text-[11px] text-slate-500">
+                    <p>Dibuat: {formatDateTimeWIB(tx.created_at)}</p>
+                    {tx.settled_at && <p>Lunas: {formatDateTimeWIB(tx.settled_at)}</p>}
+                  </div>
+
+                  {tx.status === 'PENDING' && (
+                    <button
+                      type="button"
+                      onClick={() => handleSyncMidtransStatus(tx.order_id)}
+                      disabled={syncingOrderId === tx.order_id}
+                      className="mt-3 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 active:bg-amber-100 disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${
+                          syncingOrderId === tx.order_id ? 'animate-spin' : ''
+                        }`}
+                      />
+                      <span>Cek Status Midtrans</span>
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="thin-scrollbar mt-4 hidden max-h-[540px] overflow-auto md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
+                <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 pr-4">Order ID</th>
+                  <th className="py-3 pr-4">Nama Bendahara</th>
+                  <th className="py-3 pr-4">Nominal</th>
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3 pr-4">Waktu Dibuat</th>
+                  <th className="py-3 pr-4">Waktu Lunas</th>
+                  <th className="py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-xs text-slate-500">
+                      Belum ada data transaksi pada filter ini.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTransactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-slate-50/70">
+                      <td className="py-3.5 pr-4 font-mono text-xs font-semibold text-slate-700">
+                        {tx.order_id}
+                      </td>
+                      <td className="py-3.5 pr-4 font-semibold text-slate-900">
+                        {tx.treasurer_name}
+                      </td>
+                      <td className="py-3.5 pr-4 font-bold text-emerald-900 tabular-nums">
+                        {formatRupiah(tx.amount)}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        {tx.status === 'SETTLEMENT' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            SETTLEMENT
+                          </span>
+                        ) : tx.status === 'PENDING' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                            <Clock className="h-3.5 w-3.5" />
+                            PENDING
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">
+                            <XCircle className="h-3.5 w-3.5" />
+                            EXPIRED
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 pr-4 text-xs text-slate-500">
+                        {formatDateTimeWIB(tx.created_at)}
+                      </td>
+                      <td className="py-3.5 pr-4 text-xs text-slate-500">
+                        {formatDateTimeWIB(tx.settled_at)}
+                      </td>
+                      <td className="py-3.5 text-right">
+                        {tx.status === 'PENDING' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSyncMidtransStatus(tx.order_id)}
+                            disabled={syncingOrderId === tx.order_id}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                          >
+                            <RefreshCw
+                              className={`h-3 w-3 ${
+                                syncingOrderId === tx.order_id ? 'animate-spin' : ''
+                              }`}
+                            />
+                            <span>Cek Midtrans</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab Content: Suggestions */}
+      {activeTab === 'suggestions' && (
+        <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
+              Tabel Aspirasi Anggota Berdasarkan Divisi
+            </h2>
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+              <select
+                value={divisionFilter}
+                onChange={(e) => setDivisionFilter(e.target.value)}
+                aria-label="Filter Divisi"
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:text-xs"
+              >
+                {divisionOptions.map((div) => (
+                  <option key={div} value={div}>
+                    Divisi: {div}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={approvalFilter}
+                onChange={(e) =>
+                  setApprovalFilter(e.target.value as 'ALL' | 'APPROVED' | 'UNAPPROVED')
+                }
+                aria-label="Filter Persetujuan"
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-emerald-700 sm:text-xs"
+              >
+                <option value="ALL">Status: Semua</option>
+                <option value="APPROVED">Disetujui</option>
+                <option value="UNAPPROVED">Belum Dipilih</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Mobile Card List (< md) */}
+          <div className="thin-scrollbar mt-4 max-h-[460px] space-y-3 overflow-y-auto overscroll-contain pr-1 md:hidden">
+            {filteredSuggestions.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">
+                Tidak ada saran anggota yang sesuai filter.
+              </p>
+            ) : (
+              filteredSuggestions.map((item) => (
+                <article
+                  key={item.id}
+                  className={`cv-auto rounded-2xl border p-4 ${
+                    item.is_approved
+                      ? 'border-emerald-300 bg-emerald-50/40'
+                      : 'border-slate-200 bg-slate-50/60'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-display text-sm font-bold text-slate-900">
+                      {item.member_name}
+                    </span>
+                    {item.is_approved ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Disetujui
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                        Menunggu
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="mt-1.5 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    {item.division}
+                  </span>
+
+                  <p className="mt-2.5 text-sm leading-relaxed text-slate-700">
+                    {item.suggestion_text}
+                  </p>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-3">
+                    <span className="text-[11px] text-slate-400">
+                      {formatDateTimeWIB(item.created_at)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSuggestion(item)}
+                      disabled={updatingSuggestionId === item.id}
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors disabled:opacity-60 ${
+                        item.is_approved
+                          ? 'border border-slate-200 bg-white text-slate-700 active:bg-slate-100'
+                          : 'bg-emerald-900 text-white active:bg-emerald-950'
+                      }`}
+                    >
+                      {updatingSuggestionId === item.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : item.is_approved ? (
+                        'Batalkan'
+                      ) : (
+                        'Setujui Pilihan'
+                      )}
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="thin-scrollbar mt-4 hidden max-h-[540px] overflow-auto md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
+                <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 pr-4">Anggota</th>
+                  <th className="py-3 pr-4">Divisi</th>
+                  <th className="py-3 pr-4">Saran Penggunaan Kas</th>
+                  <th className="py-3 pr-4">Tanggal</th>
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3 text-right">Keputusan Akhir</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredSuggestions.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-xs text-slate-500">
+                      Tidak ada saran anggota yang sesuai filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredSuggestions.map((item) => (
+                    <tr
+                      key={item.id}
+                      className={item.is_approved ? 'bg-emerald-50/40' : 'hover:bg-slate-50/70'}
+                    >
+                      <td className="py-3.5 pr-4 font-semibold text-slate-900">
+                        {item.member_name}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                          {item.division}
+                        </span>
+                      </td>
+                      <td className="max-w-md py-3.5 pr-4 text-xs leading-relaxed text-slate-700">
+                        {item.suggestion_text}
+                      </td>
+                      <td className="py-3.5 pr-4 text-xs text-slate-500">
+                        {formatDateTimeWIB(item.created_at)}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        {item.is_approved ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Disetujui
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                            Menunggu
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSuggestion(item)}
+                          disabled={updatingSuggestionId === item.id}
+                          className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-60 ${
+                            item.is_approved
+                              ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                              : 'bg-emerald-900 text-white hover:bg-emerald-800'
+                          }`}
+                        >
+                          {updatingSuggestionId === item.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : item.is_approved ? (
+                            'Batalkan'
+                          ) : (
+                            'Setujui Pilihan'
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
