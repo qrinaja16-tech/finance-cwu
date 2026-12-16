@@ -30,4 +30,4 @@ Sistem Transparansi, Aspirasi Anggota, dan Penyetoran Sisa Kas Organisasi **CWU 
    npm run dev
    ```
 4. Arahkan **Payment Notification URL** di Midtrans Dashboard ke:
-   `https://<domain-anda>/api/payment/webhook`
+   `https://finance-cwu.vercel.app/api/payment/webhook`
