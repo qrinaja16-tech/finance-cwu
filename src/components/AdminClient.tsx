@@ -559,7 +559,7 @@ export function AdminClient({
             <span>Terkumpul</span>
             <Coins className="h-4 w-4 text-emerald-700" />
           </div>
-          <p className="mt-1.5 font-display text-lg font-extrabold text-emerald-950 tabular-nums sm:mt-2 sm:text-2xl">
+          <p className="mt-1.5 font-display text-base font-extrabold text-emerald-950 tabular-nums min-[400px]:text-lg sm:mt-2 sm:text-2xl">
             {formatRupiah(summary?.collectedTotal ?? 0)}
           </p>
         </div>
@@ -569,7 +569,7 @@ export function AdminClient({
             <span>Kekurangan Kas</span>
             <TrendingDown className="h-4 w-4 text-amber-600" />
           </div>
-          <p className="mt-1.5 font-display text-lg font-extrabold text-amber-700 tabular-nums sm:mt-2 sm:text-2xl">
+          <p className="mt-1.5 font-display text-base font-extrabold text-amber-700 tabular-nums min-[400px]:text-lg sm:mt-2 sm:text-2xl">
             {formatRupiah(summary?.shortfall ?? 0)}
           </p>
         </div>
@@ -579,7 +579,7 @@ export function AdminClient({
             <span>Order Pending</span>
             <Clock className="h-4 w-4 text-amber-500" />
           </div>
-          <p className="mt-1.5 font-display text-lg font-extrabold text-slate-900 tabular-nums sm:mt-2 sm:text-2xl">
+          <p className="mt-1.5 font-display text-base font-extrabold text-slate-900 tabular-nums min-[400px]:text-lg sm:mt-2 sm:text-2xl">
             {pendingCount} <span className="text-xs font-medium text-slate-500">order</span>
           </p>
         </div>
@@ -589,7 +589,7 @@ export function AdminClient({
             <span>Aspirasi Dipilih</span>
             <FileCheck2 className="h-4 w-4 text-emerald-700" />
           </div>
-          <p className="mt-1.5 font-display text-lg font-extrabold text-slate-900 tabular-nums sm:mt-2 sm:text-2xl">
+          <p className="mt-1.5 font-display text-base font-extrabold text-slate-900 tabular-nums min-[400px]:text-lg sm:mt-2 sm:text-2xl">
             {approvedSuggestionCount}{' '}
             <span className="text-xs font-medium text-slate-500">/ {suggestions.length}</span>
           </p>
@@ -658,42 +658,42 @@ export function AdminClient({
       </div>
 
       {/* Tabs */}
-      <div className="mt-6 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+      <div className="no-scrollbar mt-6 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
         <button
           type="button"
           onClick={() => setActiveTab('transactions')}
-          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
+          className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             activeTab === 'transactions'
               ? 'bg-emerald-900 text-white shadow-sm'
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
           <Coins className="h-4 w-4 shrink-0" />
-          <span className="truncate">Transaksi ({transactions.length})</span>
+          <span>Transaksi ({transactions.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('suggestions')}
-          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
+          className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             activeTab === 'suggestions'
               ? 'bg-emerald-900 text-white shadow-sm'
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
           <MessageSquare className="h-4 w-4 shrink-0" />
-          <span className="truncate">Aspirasi ({suggestions.length})</span>
+          <span>Aspirasi ({suggestions.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('visitors')}
-          className={`inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
+          className={`inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             activeTab === 'visitors'
               ? 'bg-emerald-900 text-white shadow-sm'
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
           <Globe className="h-4 w-4 shrink-0" />
-          <span className="truncate">Pengunjung ({visitorStats.totalVisits})</span>
+          <span>Pengunjung ({visitorStats.totalVisits})</span>
         </button>
       </div>
 
@@ -1175,11 +1175,17 @@ export function AdminClient({
         <div className="mt-4 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-soft sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
-                Log Kunjungan &amp; Alamat IP
-              </h2>
-              <p className="text-xs text-slate-500">
-                Menampilkan maksimal 100 kunjungan terbaru secara real-time
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-base font-bold text-emerald-950 sm:text-lg">
+                  Log Kunjungan &amp; Alamat IP
+                </h2>
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  Retensi Otomatis 7 Hari
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Log kunjungan 7 hari terakhir (data lebih dari 1 minggu dibersihkan otomatis dari
+                database)
               </p>
             </div>
 
@@ -1351,7 +1357,7 @@ export function AdminClient({
           aria-modal="true"
           aria-labelledby="edit-modal-title"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-xl sm:p-6">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-xl sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h3
                 id="edit-modal-title"
@@ -1485,7 +1491,7 @@ export function AdminClient({
           aria-modal="true"
           aria-labelledby="delete-modal-title"
         >
-          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl sm:p-6">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-xl sm:p-6">
             <h3
               id="delete-modal-title"
               className="font-display text-lg font-bold text-rose-800"

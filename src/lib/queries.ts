@@ -1,4 +1,4 @@
-import type { RowDataPacket } from 'mysql2/promise';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { buildFundSummary } from '@/lib/constants';
 import { getPool } from '@/lib/db';
 import { ensureDbInitialized } from '@/lib/init-db';
@@ -170,7 +170,35 @@ export function serializeVisitorLog(row: VisitorRow): VisitorLogRecord {
   };
 }
 
+const VISITOR_PURGE_INTERVAL_MS = 30 * 60 * 1000; // 30 menit
+const globalForVisitorPurge = globalThis as typeof globalThis & {
+  __cwuLastVisitorPurgeAt?: number;
+};
+
+/**
+ * Menghapus log kunjungan yang lebih lama dari 7 hari (1 minggu) secara otomatis dari TiDB Cloud.
+ */
+export async function purgeExpiredVisitorLogs(force = false): Promise<number> {
+  const now = Date.now();
+  const lastPurge = globalForVisitorPurge.__cwuLastVisitorPurgeAt ?? 0;
+
+  if (!force && now - lastPurge < VISITOR_PURGE_INTERVAL_MS) {
+    return 0;
+  }
+
+  globalForVisitorPurge.__cwuLastVisitorPurgeAt = now;
+  return withAutoInit(async () => {
+    const pool = getPool();
+    const [res] = await pool.query<ResultSetHeader>(
+      'DELETE FROM visitor_logs WHERE visited_at < NOW() - INTERVAL 7 DAY'
+    );
+    return Number(res.affectedRows ?? 0);
+  });
+}
+
 export async function getAdminOverview(): Promise<AdminOverviewData> {
+  await purgeExpiredVisitorLogs(true).catch(() => 0);
+
   return withAutoInit(async () => {
     const pool = getPool();
     const [[txRows], [sugRows], [settingRows], [visitorRows], [visitorStatsRows]] =
@@ -183,10 +211,10 @@ export async function getAdminOverview(): Promise<AdminOverviewData> {
         ),
         pool.query<SettingRow[]>('SELECT expected_total FROM fund_settings WHERE id = 1 LIMIT 1'),
         pool.query<VisitorRow[]>(
-          'SELECT id, ip_address, path, device_type, browser, user_agent, location, referer, visited_at FROM visitor_logs ORDER BY visited_at DESC, id DESC LIMIT 100'
+          'SELECT id, ip_address, path, device_type, browser, user_agent, location, referer, visited_at FROM visitor_logs WHERE visited_at >= NOW() - INTERVAL 7 DAY ORDER BY visited_at DESC, id DESC LIMIT 100'
         ),
         pool.query<VisitorStatsRow[]>(
-          'SELECT COUNT(*) AS total_visits, COUNT(DISTINCT ip_address) AS unique_ips, COALESCE(SUM(CASE WHEN visited_at >= NOW() - INTERVAL 1 DAY THEN 1 ELSE 0 END), 0) AS visits_24h FROM visitor_logs'
+          'SELECT COUNT(*) AS total_visits, COUNT(DISTINCT ip_address) AS unique_ips, COALESCE(SUM(CASE WHEN visited_at >= NOW() - INTERVAL 1 DAY THEN 1 ELSE 0 END), 0) AS visits_24h FROM visitor_logs WHERE visited_at >= NOW() - INTERVAL 7 DAY'
         ),
       ]);
 

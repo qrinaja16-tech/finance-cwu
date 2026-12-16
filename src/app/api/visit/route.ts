@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { handleApiError } from '@/lib/api-error';
 import { getPool } from '@/lib/db';
 import { sanitizeInputText } from '@/lib/input-guard';
-import { withAutoInit } from '@/lib/queries';
+import { purgeExpiredVisitorLogs, withAutoInit } from '@/lib/queries';
 import { checkRateLimit, getClientIp, parseSafeJsonBody } from '@/lib/request-guard';
 
 export const dynamic = 'force-dynamic';
@@ -90,6 +90,9 @@ export async function POST(req: NextRequest) {
         [ip, safePath, deviceType, browser, userAgent, location, referer]
       );
     });
+
+    // Bersihkan log > 7 hari secara berkala di background (throttled tiap 30 menit)
+    purgeExpiredVisitorLogs(false).catch(() => undefined);
 
     return NextResponse.json({ ok: true });
   } catch (error) {
